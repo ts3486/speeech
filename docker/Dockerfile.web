@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1.4
+FROM node:20-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache libc6-compat && corepack enable
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY app/package.json app/
+RUN pnpm install --filter @speeech/app --prod=false
+
+FROM node:20-alpine AS build
+WORKDIR /app
+RUN apk add --no-cache libc6-compat && corepack enable
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/app/node_modules ./app/node_modules
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY app ./app
+RUN pnpm --filter @speeech/app build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+RUN corepack enable
+ENV NODE_ENV=production
+COPY package.json pnpm-workspace.yaml ./
+COPY app/package.json app/
+RUN pnpm install --filter @speeech/app --prod --ignore-scripts
+COPY --from=build /app/app/.next ./app/.next
+COPY app/public ./app/public
+COPY app/styles ./app/styles
+COPY app/next.config.mjs ./app/next.config.mjs
+COPY app/postcss.config.mjs ./app/postcss.config.mjs
+COPY app/tailwind.config.ts ./app/tailwind.config.ts
+EXPOSE 3000
+ENV PORT=3000
+CMD ["pnpm", "--filter", "@speeech/app", "start"]

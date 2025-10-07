@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = env("DATABASE_PROVIDER")
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String       @id @default(uuid())
+  createdAt  DateTime     @default(now())
+  locale     String?
+  sessions   Session[]
+  memories   UserMemory[]
+}
+
+model Session {
+  id               String        @id @default(uuid())
+  userId           String
+  categoryId       String
+  rubricId         String
+  rubricVersion    String
+  locale           String
+  topicId          String?
+  startedAt        DateTime      @default(now())
+  endedAt          DateTime?
+  durationMs       Int?
+  mastraRunId      String?
+  modelVersionHash String
+  timeLimitSec     Int
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user        User           @relation(fields: [userId], references: [id])
+  category    Category       @relation(fields: [categoryId], references: [id])
+  rubric      Rubric         @relation(fields: [rubricId, rubricVersion], references: [id, version])
+  recordings  Recording[]
+  transcript  Transcript?
+  azureMetric AzureMetrics?
+  score       Score?
+  evalRuns    EvalRun[]
+  topic       Topic?         @relation(fields: [topicId], references: [id])
+}
+
+model Recording {
+  id         String   @id @default(uuid())
+  sessionId  String
+  audioUrl   String
+  mime       String
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+}
+
+model Transcript {
+  id         String   @id @default(uuid())
+  sessionId  String   @unique
+  text       String
+  wpm        Float
+  fillerJson Json
+  pauseRatio Float
+  durationMs Int
+  sentenceVariance Float
+  totalWords Int
+  totalSentences Int
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+}
+
+model AzureMetrics {
+  id         String   @id @default(uuid())
+  sessionId  String   @unique
+  accuracy   Float
+  fluency    Float
+  prosody    Float
+  rawJson    Json
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+}
+
+model Score {
+  id            String   @id @default(uuid())
+  sessionId     String   @unique
+  rubricId      String
+  rubricVersion String
+  subscoresJson Json
+  finalScore    Float
+  createdAt     DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id])
+  rubric  Rubric  @relation(fields: [rubricId, rubricVersion], references: [id, version])
+}
+
+model Category {
+  id      String   @id
+  name    String
+  topics  Topic[]
+  Session Session[]
+
+  @@map("categories")
+}
+
+model Rubric {
+  id      String
+  name    String
+  version String
+  json    Json
+
+  sessions Session[]
+  scores   Score[]
+
+  @@id([id, version])
+  @@unique([name, version])
+}
+
+model Topic {
+  id         String   @id @default(uuid())
+  categoryId String
+  text       String
+  difficulty String
+  locale     String
+
+  category Category @relation(fields: [categoryId], references: [id])
+  sessions Session[]
+}
+
+model UserMemory {
+  userId    String
+  key       String
+  valueJson Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, key])
+}
+
+model EvalRun {
+  id        String   @id @default(uuid())
+  sessionId String?
+  rubricId  String
+  resultJson Json
+  createdAt DateTime @default(now())
+
+  session Session? @relation(fields: [sessionId], references: [id])
+  rubric  Rubric   @relation(fields: [rubricId], references: [id])
+}

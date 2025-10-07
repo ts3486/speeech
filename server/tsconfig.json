@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "src",
+    "baseUrl": "./src",
+    "types": ["node"],
+    "paths": {
+      "@/lib/*": ["lib/*"],
+      "@/routes/*": ["routes/*"],
+      "@/types/*": ["types/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "vitest.setup.ts", "vitest.evals.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}
